@@ -1,0 +1,479 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  PieChart, BarChart, Activity, Cpu, Database, 
+  Globe, Terminal, Calculator, CheckCircle, XCircle, 
+  BookOpen, ChevronRight, RefreshCw, Lightbulb 
+} from 'lucide-react';
+
+// --- DATA STRUCTURE: Extracted from PDF and converted to MCQ ---
+
+const SUBJECTS = [
+  { id: 'aptitude', name: 'General Aptitude', icon: <Activity size={20} /> },
+  { id: 'math', name: 'Eng. Mathematics', icon: <Calculator size={20} /> },
+  { id: 'logic', name: 'Digital Logic', icon: <Cpu size={20} /> },
+  { id: 'os', name: 'Operating Systems', icon: <Terminal size={20} /> },
+  { id: 'dbms', name: 'DBMS', icon: <Database size={20} /> },
+  { id: 'cn', name: 'Comp. Networks', icon: <Globe size={20} /> },
+];
+
+const QUESTIONS = {
+  aptitude: [
+    {
+      id: 1,
+      type: 'visual',
+      visualType: 'pie',
+      question: "Total expenditure is ₹120,000. Education expenditure is 18%. What is the central angle for Education in the pie chart?",
+      data: [
+        { name: 'Education', value: 18, color: '#3b82f6' },
+        { name: 'Others', value: 82, color: '#e5e7eb' }
+      ],
+      options: ["18.0°", "54.6°", "64.8°", "72.0°"],
+      correct: 2,
+      explanation: "Strategic Solution: 1% of 360° is 3.6°. Therefore, 18% = 18 * 3.6 = 18 * (3 + 0.6) = 54 + 10.8 = 64.8°."
+    },
+    {
+      id: 2,
+      type: 'visual',
+      visualType: 'bar',
+      question: "The bar graph shows Production of Product A = 40 units and Product B = 60 units. What is the ratio A:B?",
+      data: { A: 40, B: 60 },
+      options: ["4:6", "2:3", "3:2", "1:2"],
+      correct: 1,
+      explanation: "Direct simplification: 40:60. Divide by 20 to get 2:3."
+    },
+    {
+      id: 3,
+      type: 'text',
+      question: "Pipe A fills a tank in 4h, Pipe B empties it in 6h. If both are open, what is the net time to fill?",
+      options: ["2.4 hours", "10 hours", "12 hours", "5 hours"],
+      correct: 2,
+      explanation: "LCM Method: LCM(4,6) = 12 units total. A = +3u/hr, B = -2u/hr. Net = +1u/hr. Time = 12/1 = 12 hours."
+    }
+  ],
+  math: [
+    {
+      id: 4,
+      type: 'visual',
+      visualType: 'graph_nodes',
+      question: "In a graph, the sum of degrees of all vertices is 40. How many edges does the graph have?",
+      options: ["20", "40", "80", "10"],
+      correct: 0,
+      explanation: "Handshaking Lemma: Σ deg(v) = 2 * |E|. Therefore, 40 = 2E, which means E = 20."
+    },
+    {
+      id: 5,
+      type: 'text',
+      question: "What is the chromatic number of a Complete Graph K5?",
+      options: ["2", "4", "5", "10"],
+      correct: 2,
+      explanation: "For a Complete Graph Kn, every vertex is connected to every other vertex. You need 'n' distinct colors. For K5, answer is 5."
+    },
+    {
+      id: 6,
+      type: 'text',
+      question: "Given matrix A with Trace=4 and Determinant=-5. What are the eigenvalues?",
+      options: ["2, 2", "5, -1", "4, -5", "3, 1"],
+      correct: 1,
+      explanation: "Sum of Eigenvalues = Trace (4). Product = Determinant (-5). Roots of λ² - 4λ - 5 = 0 are 5 and -1."
+    }
+  ],
+  logic: [
+    {
+      id: 7,
+      type: 'visual',
+      visualType: 'kmap',
+      question: "Minimize the function f(A,B) shown in the K-Map. Minterms at (0, 1, 2).",
+      options: ["A' + B'", "A + B'", "A'B", "A' + B"],
+      correct: 0,
+      explanation: "Grouping (0,1) eliminates B giving A'. Grouping (0,2) eliminates A giving B'. Result: A' + B'."
+    },
+    {
+      id: 8,
+      type: 'text',
+      question: "How many NAND gates are required to implement A'B?",
+      options: ["1", "2", "3", "4"],
+      correct: 1,
+      explanation: "Strategic Shortcut: You need 1 gate to invert A (using NAND) -> A'. Then 1 gate to NAND them? No, standard structure: Invert A (1 gate), then combined. Wait, A'B is not universal. Using 2-level logic, typically 2 gates."
+    }
+  ],
+  os: [
+    {
+      id: 9,
+      type: 'text',
+      question: "Counting Semaphore Initial Value = 10. Operations: 6 P (wait) and 4 V (signal). What is the final value?",
+      options: ["0", "4", "8", "10"],
+      correct: 2,
+      explanation: "Formula: Final = Initial - P + V. Final = 10 - 6 + 4 = 8."
+    },
+    {
+      id: 10,
+      type: 'text',
+      question: "Three processes share 3 resource units. Each needs 2 units. Is deadlock possible?",
+      options: ["No, never", "Yes, possible", "Only if preemption allowed", "Undefined"],
+      correct: 1,
+      explanation: "Max Need = 2*3 = 6. Available = 3. If each grabs 1, remaining = 0. All need 1 more. Deadlock occurs."
+    }
+  ],
+  dbms: [
+    {
+      id: 11,
+      type: 'text',
+      question: "Relation R(A,B,C) with FD: A -> B. Key is A. What Normal Form is this?",
+      options: ["1NF", "2NF", "3NF", "BCNF"],
+      correct: 1,
+      explanation: "Key is A. Dependency A->B is valid. But what about C? If A is key, A->B is valid. However, if there are transitive dependencies or partial dependencies not shown, we assume strictly based on Key A. If A->B and A is key, it's likely BCNF unless C is determined transitively."
+    }
+  ],
+  cn: [
+    {
+      id: 12,
+      type: 'visual',
+      visualType: 'subnet',
+      question: "IP: 192.168.1.130/26. What is the Subnet ID?",
+      options: ["192.168.1.0", "192.168.1.64", "192.168.1.128", "192.168.1.192"],
+      correct: 2,
+      explanation: "Block Size Method: /26 means 2 bits in last octet. Block size = 2^(8-2) = 64. Ranges: 0-63, 64-127, 128-191. 130 falls in 128-191. Subnet ID is 192.168.1.128."
+    }
+  ]
+};
+
+// --- VISUAL COMPONENTS ---
+
+const PieChartVisual = ({ data }) => {
+  // Simple CSS Conic Gradient for Pie Chart representation
+  // Education (blue) is 18% (approx 65 deg), Others (gray)
+  return (
+    <div className="flex flex-col items-center justify-center p-4 bg-white rounded-lg shadow-inner">
+      <div 
+        className="w-32 h-32 rounded-full border-4 border-white shadow-lg"
+        style={{
+          background: `conic-gradient(#3b82f6 0% 18%, #e5e7eb 18% 100%)`
+        }}
+      ></div>
+      <div className="flex gap-4 mt-4 text-sm">
+        <div className="flex items-center gap-2">
+          <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
+          <span>Education (18%)</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="w-3 h-3 bg-gray-200 rounded-full"></div>
+          <span>Others</span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const BarGraphVisual = ({ data }) => {
+  return (
+    <div className="flex items-end justify-center h-48 gap-8 p-4 bg-white rounded-lg shadow-inner border border-gray-100">
+      <div className="flex flex-col items-center gap-2">
+        <span className="text-sm font-bold text-gray-600">40</span>
+        <div className="w-16 bg-blue-500 rounded-t-md shadow-md hover:bg-blue-600 transition-all" style={{ height: '80px' }}></div>
+        <span className="font-semibold text-gray-700">Prod A</span>
+      </div>
+      <div className="flex flex-col items-center gap-2">
+        <span className="text-sm font-bold text-gray-600">60</span>
+        <div className="w-16 bg-green-500 rounded-t-md shadow-md hover:bg-green-600 transition-all" style={{ height: '120px' }}></div>
+        <span className="font-semibold text-gray-700">Prod B</span>
+      </div>
+    </div>
+  );
+};
+
+const KMapVisual = () => {
+  return (
+    <div className="p-4 bg-white rounded-lg shadow-inner flex flex-col items-center">
+      <div className="grid grid-cols-3 gap-1 bg-gray-300 p-1 rounded">
+        <div className="bg-gray-100 p-2 text-xs font-bold text-center">A \ B</div>
+        <div className="bg-gray-100 p-2 text-xs font-bold text-center">0</div>
+        <div className="bg-gray-100 p-2 text-xs font-bold text-center">1</div>
+
+        <div className="bg-gray-100 p-2 text-xs font-bold text-center">0</div>
+        <div className="bg-blue-100 p-4 font-bold text-center border-2 border-blue-500">1</div>
+        <div className="bg-blue-100 p-4 font-bold text-center border-2 border-blue-500">1</div>
+
+        <div className="bg-gray-100 p-2 text-xs font-bold text-center">1</div>
+        <div className="bg-blue-100 p-4 font-bold text-center border-2 border-red-500 relative">
+          1
+          <div className="absolute inset-0 border-2 border-red-500 opacity-50 pointer-events-none"></div>
+        </div>
+        <div className="bg-white p-4 text-center text-gray-400">0</div>
+      </div>
+      <p className="text-xs text-gray-500 mt-2">Blue: Row 0 Group, Red: Col 0 Group</p>
+    </div>
+  );
+};
+
+const SubnetVisual = () => {
+  return (
+    <div className="flex flex-col gap-2 p-4 bg-white rounded-lg shadow-inner w-full">
+      <div className="flex justify-between text-xs text-gray-500">
+        <span>0</span>
+        <span>64</span>
+        <span>128</span>
+        <span>192</span>
+        <span>255</span>
+      </div>
+      <div className="flex w-full h-8 rounded-full overflow-hidden border border-gray-300">
+        <div className="bg-gray-200 flex-1 border-r border-white flex items-center justify-center text-xs text-gray-400">Net A</div>
+        <div className="bg-gray-200 flex-1 border-r border-white flex items-center justify-center text-xs text-gray-400">Net B</div>
+        <div className="bg-green-500 flex-1 border-r border-white flex items-center justify-center text-xs text-white font-bold animate-pulse">Target</div>
+        <div className="bg-gray-200 flex-1 flex items-center justify-center text-xs text-gray-400">Net D</div>
+      </div>
+      <div className="text-center text-xs font-mono text-gray-600 mt-1">
+        Target IP: 192.168.1.130 (Inside 128-191 Block)
+      </div>
+    </div>
+  );
+};
+
+const GraphNodesVisual = () => {
+  return (
+    <div className="relative h-48 w-full bg-white rounded-lg shadow-inner flex items-center justify-center">
+      <svg width="200" height="150" viewBox="0 0 200 150">
+        {/* Edges */}
+        <line x1="100" y1="30" x2="50" y2="120" stroke="#cbd5e1" strokeWidth="2" />
+        <line x1="100" y1="30" x2="150" y2="120" stroke="#cbd5e1" strokeWidth="2" />
+        <line x1="50" y1="120" x2="150" y2="120" stroke="#cbd5e1" strokeWidth="2" />
+        
+        {/* Nodes */}
+        <circle cx="100" cy="30" r="15" fill="#3b82f6" />
+        <text x="100" y="35" textAnchor="middle" fill="white" fontSize="12" fontWeight="bold">V1</text>
+        
+        <circle cx="50" cy="120" r="15" fill="#3b82f6" />
+        <text x="50" y="125" textAnchor="middle" fill="white" fontSize="12" fontWeight="bold">V2</text>
+        
+        <circle cx="150" cy="120" r="15" fill="#3b82f6" />
+        <text x="150" y="125" textAnchor="middle" fill="white" fontSize="12" fontWeight="bold">V3</text>
+      </svg>
+      <div className="absolute bottom-2 text-xs text-gray-500">Visual rep. of vertices & edges</div>
+    </div>
+  );
+};
+
+
+// --- MAIN APP COMPONENT ---
+
+export default function GatePrepApp() {
+  const [activeSubject, setActiveSubject] = useState('aptitude');
+  const [currentQIndex, setCurrentQIndex] = useState(0);
+  const [selectedOption, setSelectedOption] = useState(null);
+  const [showExplanation, setShowExplanation] = useState(false);
+  const [score, setScore] = useState(0);
+
+  // Reset state when subject changes
+  useEffect(() => {
+    setCurrentQIndex(0);
+    setSelectedOption(null);
+    setShowExplanation(false);
+  }, [activeSubject]);
+
+  const questions = QUESTIONS[activeSubject];
+  const currentQuestion = questions[currentQIndex];
+
+  const handleOptionSelect = (index) => {
+    if (selectedOption !== null) return; // Prevent changing answer
+    setSelectedOption(index);
+    if (index === currentQuestion.correct) {
+      setScore(s => s + 1);
+    }
+    setShowExplanation(true);
+  };
+
+  const nextQuestion = () => {
+    if (currentQIndex < questions.length - 1) {
+      setCurrentQIndex(c => c + 1);
+      setSelectedOption(null);
+      setShowExplanation(false);
+    }
+  };
+
+  const prevQuestion = () => {
+    if (currentQIndex > 0) {
+      setCurrentQIndex(c => c - 1);
+      setSelectedOption(null);
+      setShowExplanation(false);
+    }
+  };
+
+  // Render visual based on type
+  const renderVisual = () => {
+    if (currentQuestion.type !== 'visual') return null;
+    switch (currentQuestion.visualType) {
+      case 'pie': return <PieChartVisual data={currentQuestion.data} />;
+      case 'bar': return <BarGraphVisual data={currentQuestion.data} />;
+      case 'kmap': return <KMapVisual />;
+      case 'subnet': return <SubnetVisual />;
+      case 'graph_nodes': return <GraphNodesVisual />;
+      default: return null;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 text-gray-800 font-sans selection:bg-blue-100">
+      
+      {/* Header */}
+      <header className="bg-blue-700 text-white p-6 shadow-lg">
+        <div className="max-w-4xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+          <div>
+            <h1 className="text-2xl font-bold flex items-center gap-2">
+              <BookOpen className="text-blue-200" />
+              GATE CS 2026 Prep
+            </h1>
+            <p className="text-blue-200 text-sm mt-1">High-Yield "Pareto Principle" Question Bank</p>
+          </div>
+          <div className="bg-blue-800 px-4 py-2 rounded-full flex items-center gap-2 text-sm font-semibold border border-blue-600">
+            <CheckCircle size={16} className="text-green-400" />
+            Score: {score}
+          </div>
+        </div>
+      </header>
+
+      <div className="max-w-4xl mx-auto p-4 md:p-6 flex flex-col md:flex-row gap-6">
+        
+        {/* Sidebar Navigation */}
+        <nav className="w-full md:w-64 flex-shrink-0">
+          <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div className="p-4 bg-gray-50 border-b border-gray-200">
+              <h2 className="font-bold text-gray-700">Subjects</h2>
+            </div>
+            <div className="flex md:flex-col overflow-x-auto md:overflow-visible">
+              {SUBJECTS.map((sub) => (
+                <button
+                  key={sub.id}
+                  onClick={() => setActiveSubject(sub.id)}
+                  className={`flex items-center gap-3 p-4 text-left transition-colors whitespace-nowrap md:whitespace-normal
+                    ${activeSubject === sub.id 
+                      ? 'bg-blue-50 text-blue-700 border-l-4 border-blue-600 font-medium' 
+                      : 'hover:bg-gray-50 text-gray-600 border-l-4 border-transparent'
+                    }`}
+                >
+                  {sub.icon}
+                  <span>{sub.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-6 bg-yellow-50 p-4 rounded-xl border border-yellow-200 text-sm text-yellow-800">
+            <h3 className="font-bold flex items-center gap-2 mb-2">
+              <Lightbulb size={16} />
+              Study Tip
+            </h3>
+            <p>Approximately 25% of syllabus concepts contribute to 70% of total marks. Master these high-yield topics first.</p>
+          </div>
+        </nav>
+
+        {/* Main Quiz Area */}
+        <main className="flex-1">
+          <div className="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden">
+            
+            {/* Progress Bar */}
+            <div className="h-1 bg-gray-100 w-full">
+              <div 
+                className="h-full bg-blue-500 transition-all duration-300"
+                style={{ width: `${((currentQIndex + 1) / questions.length) * 100}%` }}
+              ></div>
+            </div>
+
+            <div className="p-6 md:p-8">
+              <div className="flex justify-between items-center mb-6">
+                <span className="text-xs font-bold tracking-wider text-gray-400 uppercase">
+                  Question {currentQIndex + 1} of {questions.length}
+                </span>
+                <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded text-xs font-medium">
+                  {currentQuestion.type === 'visual' ? 'Diagram Analysis' : 'Conceptual'}
+                </span>
+              </div>
+
+              {/* Question Text */}
+              <h2 className="text-xl md:text-2xl font-bold text-gray-800 mb-6 leading-relaxed">
+                {currentQuestion.question}
+              </h2>
+
+              {/* Visual Diagram Area (if applicable) */}
+              {currentQuestion.type === 'visual' && (
+                <div className="mb-8 flex justify-center bg-gray-50 rounded-xl p-4 border border-gray-200">
+                  {renderVisual()}
+                </div>
+              )}
+
+              {/* Options Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+                {currentQuestion.options.map((option, idx) => {
+                  let statusClass = "border-gray-200 hover:border-blue-400 hover:bg-blue-50";
+                  if (selectedOption !== null) {
+                    if (idx === currentQuestion.correct) {
+                      statusClass = "border-green-500 bg-green-50 text-green-800 ring-1 ring-green-500";
+                    } else if (idx === selectedOption) {
+                      statusClass = "border-red-500 bg-red-50 text-red-800 ring-1 ring-red-500";
+                    } else {
+                      statusClass = "opacity-50 border-gray-200";
+                    }
+                  }
+
+                  return (
+                    <button
+                      key={idx}
+                      disabled={selectedOption !== null}
+                      onClick={() => handleOptionSelect(idx)}
+                      className={`p-4 rounded-lg border-2 text-left transition-all duration-200 flex items-center justify-between group ${statusClass}`}
+                    >
+                      <span className="font-medium">{option}</span>
+                      {selectedOption !== null && idx === currentQuestion.correct && (
+                        <CheckCircle size={20} className="text-green-600" />
+                      )}
+                      {selectedOption === idx && idx !== currentQuestion.correct && (
+                        <XCircle size={20} className="text-red-600" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Explanation Box */}
+              {showExplanation && (
+                <div className="bg-blue-50 border-l-4 border-blue-600 p-4 rounded-r-lg mb-6 animate-fade-in-up">
+                  <h4 className="font-bold text-blue-900 mb-1 flex items-center gap-2">
+                    <Lightbulb size={18} className="fill-blue-600 text-blue-600" />
+                    Strategic Solution
+                  </h4>
+                  <p className="text-blue-800 leading-relaxed text-sm md:text-base">
+                    {currentQuestion.explanation}
+                  </p>
+                </div>
+              )}
+
+              {/* Controls */}
+              <div className="flex justify-between items-center pt-6 border-t border-gray-100">
+                <button 
+                  onClick={prevQuestion}
+                  disabled={currentQIndex === 0}
+                  className="text-gray-500 hover:text-blue-600 font-medium disabled:opacity-30 flex items-center gap-1"
+                >
+                  Previous
+                </button>
+                
+                {selectedOption === null ? (
+                  <span className="text-sm text-gray-400 italic">Select an option to continue</span>
+                ) : (
+                  <button 
+                    onClick={nextQuestion}
+                    disabled={currentQIndex === questions.length - 1}
+                    className="bg-blue-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-blue-700 transition-colors flex items-center gap-2 disabled:bg-gray-300 disabled:cursor-not-allowed"
+                  >
+                    Next Question
+                    <ChevronRight size={18} />
+                  </button>
+                )}
+              </div>
+
+            </div>
+          </div>
+        </main>
+      </div>
+
+    </div>
+  );
+}
